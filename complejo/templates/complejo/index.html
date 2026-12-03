@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complejo Deportivo - Gestión de Canchas y Reservas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<nav class="navbar navbar-dark bg-success mb-4 shadow-sm">
+    <div class="container">
+        <span class="navbar-brand mb-0 h1">Complejo Deportivo - API RESTful Canchas &amp; Reservas</span>
+        <a href="/admin/" class="btn btn-light btn-sm fw-semibold" target="_blank">Panel Admin (es-ES)</a>
+    </div>
+</nav>
+
+<div class="container">
+    <!-- Panel JWT -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+            <span>Autenticación JWT (Listo para probar con o sin IsAuthenticated en clases)</span>
+            <span id="badge-jwt" class="badge bg-warning text-dark">Sin Token JWT</span>
+        </div>
+        <div class="card-body">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label">Usuario</label>
+                    <input type="text" id="jwt-user" class="form-control" value="admin" placeholder="admin o recepcionista1">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Contraseña</label>
+                    <input type="password" id="jwt-pass" class="form-control" value="admin1234" placeholder="Contraseña">
+                </div>
+                <div class="col-md-4 d-flex gap-2">
+                    <button class="btn btn-success w-100" onclick="obtenerToken()">Obtener Token JWT</button>
+                    <button class="btn btn-outline-danger" onclick="cerrarSesionJWT()">Limpiar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="alerta" class="alert d-none" role="alert"></div>
+
+    <!-- Navegación entre Canchas y Reservas -->
+    <ul class="nav nav-tabs mb-3" id="tabs-complejo">
+        <li class="nav-item">
+            <button class="nav-link active fw-semibold" id="tab-canchas-btn" onclick="mostrarSeccion('canchas')">Gestión de Canchas (CRUD)</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link fw-semibold" id="tab-reservas-btn" onclick="mostrarSeccion('reservas')">Gestión de Reservas (CRUD)</button>
+        </li>
+    </ul>
+
+    <!-- SECCIÓN 1: CANCHAS DEPORTIVAS -->
+    <div id="seccion-canchas" class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white">
+                    <strong id="form-cancha-titulo">Nueva Cancha (POST)</strong>
+                </div>
+                <div class="card-body">
+                    <form id="cancha-form">
+                        <input type="hidden" id="cancha-id">
+                        <div class="mb-2">
+                            <label class="form-label">Código de Cancha</label>
+                            <input type="text" id="cancha-codigo" class="form-control" required placeholder="Ej: CAN-05">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Nombre de la Cancha</label>
+                            <input type="text" id="cancha-nombre" class="form-control" required placeholder="Ej: Cancha Futbolito Norte">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Disciplina</label>
+                            <select id="cancha-disciplina" class="form-select" required></select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Superficie</label>
+                            <select id="cancha-superficie" class="form-select">
+                                <option value="PASTO_SINTETICO">Pasto Sintético</option>
+                                <option value="PASTO_NATURAL">Pasto Natural</option>
+                                <option value="CARPETA">Carpeta / Arcilla</option>
+                                <option value="PARQUET">Parquet / Gimnasio</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Valor por Hora (CLP)</label>
+                            <input type="number" id="cancha-valor" class="form-control" required min="0" value="25000">
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="cancha-techada">
+                            <label class="form-check-label" for="cancha-techada">Cancha Techada</label>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success" id="btn-guardar-cancha">Guardar Cancha</button>
+                            <button type="button" class="btn btn-secondary d-none" id="btn-cancelar-cancha" onclick="resetearFormCancha()">Cancelar Edición</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <strong>Listado de Canchas Deportivas (GET /api/canchas/)</strong>
+                    <button class="btn btn-sm btn-outline-success" onclick="cargarCanchas()">Recargar GET</button>
+                </div>
+                <div class="card-body table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Código</th>
+                                <th>Cancha</th>
+                                <th>Disciplina</th>
+                                <th>Superficie</th>
+                                <th>Valor/Hora</th>
+                                <th>Techada</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-canchas">
+                            <tr><td colspan="7" class="text-center">Cargando canchas...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SECCIÓN 2: RESERVAS DE CANCHAS -->
+    <div id="seccion-reservas" class="row d-none">
+        <div class="col-md-4 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <strong id="form-reserva-titulo">Nueva Reserva (POST)</strong>
+                </div>
+                <div class="card-body">
+                    <form id="reserva-form">
+                        <input type="hidden" id="reserva-id">
+                        <div class="mb-2">
+                            <label class="form-label">Cancha</label>
+                            <select id="reserva-cancha" class="form-select" required></select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Nombre del Cliente</label>
+                            <input type="text" id="reserva-cliente" class="form-control" required placeholder="Ej: Matías Soto">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Teléfono</label>
+                            <input type="text" id="reserva-telefono" class="form-control" required placeholder="Ej: +56912345678">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Fecha</label>
+                            <input type="date" id="reserva-fecha" class="form-control" required>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label">Hora Inicio</label>
+                                <input type="time" id="reserva-hora" class="form-control" required value="19:00">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Horas</label>
+                                <input type="number" id="reserva-horas" class="form-control" required min="1" max="5" value="1">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Estado</label>
+                            <select id="reserva-estado" class="form-select">
+                                <option value="CONFIRMADA">Confirmada</option>
+                                <option value="PENDIENTE">Pendiente</option>
+                                <option value="CANCELADA">Cancelada</option>
+                            </select>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary" id="btn-guardar-reserva">Registrar Reserva</button>
+                            <button type="button" class="btn btn-secondary d-none" id="btn-cancelar-reserva" onclick="resetearFormReserva()">Cancelar Edición</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8 mb-4">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <strong>Reservas Registradas (GET /api/reservas/)</strong>
+                    <button class="btn btn-sm btn-outline-primary" onclick="cargarReservas()">Recargar GET</button>
+                </div>
+                <div class="card-body table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Cancha</th>
+                                <th>Cliente</th>
+                                <th>Fecha / Hora</th>
+                                <th>Total</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabla-reservas">
+                            <tr><td colspan="7" class="text-center">Cargando reservas...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_DISCIPLINAS = '/api/disciplinas/';
+    const API_CANCHAS = '/api/canchas/';
+    const API_RESERVAS = '/api/reservas/';
+    const API_TOKEN = '/api/token/';
+
+    function getHeaders() {
+        const headers = { 'Content-Type': 'application/json' };
+        const token = localStorage.getItem('access_token');
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
+        }
+        return headers;
+    }
+
+    function mostrarAlerta(mensaje, tipo = 'success') {
+        const alerta = document.getElementById('alerta');
+        alerta.className = `alert alert-${tipo}`;
+        alerta.textContent = mensaje;
+        alerta.classList.remove('d-none');
+        setTimeout(() => alerta.classList.add('d-none'), 4000);
+    }
+
+    function mostrarSeccion(seccion) {
+        const secCanchas = document.getElementById('seccion-canchas');
+        const secReservas = document.getElementById('seccion-reservas');
+        const btnCanchas = document.getElementById('tab-canchas-btn');
+        const btnReservas = document.getElementById('tab-reservas-btn');
+
+        if (seccion === 'canchas') {
+            secCanchas.classList.remove('d-none');
+            secReservas.classList.add('d-none');
+            btnCanchas.classList.add('active');
+            btnReservas.classList.remove('active');
+        } else {
+            secCanchas.classList.add('d-none');
+            secReservas.classList.remove('d-none');
+            btnCanchas.classList.remove('active');
+            btnReservas.classList.add('active');
+        }
+    }
+
+    function actualizarBadgeJWT() {
+        const badge = document.getElementById('badge-jwt');
+        const token = localStorage.getItem('access_token');
+        if (token) {
+            badge.className = 'badge bg-success';
+            badge.textContent = 'Token JWT Activo';
+        } else {
+            badge.className = 'badge bg-warning text-dark';
+            badge.textContent = 'Sin Token JWT';
+        }
+    }
+
+    async function obtenerToken() {
+        const username = document.getElementById('jwt-user').value;
+        const password = document.getElementById('jwt-pass').value;
+        try {
+            const res = await fetch(API_TOKEN, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            if (res.ok && data.access) {
+                localStorage.setItem('access_token', data.access);
+                actualizarBadgeJWT();
+                mostrarAlerta('Token JWT obtenido y guardado correctamente.', 'success');
+                cargarTodo();
+            } else {
+                mostrarAlerta('Error al obtener token: ' + (data.detail || 'Credenciales inválidas'), 'danger');
+            }
+        } catch (err) {
+            mostrarAlerta('Error de conexión con /api/token/', 'danger');
+        }
+    }
+
+    function cerrarSesionJWT() {
+        localStorage.removeItem('access_token');
+        actualizarBadgeJWT();
+        mostrarAlerta('Token JWT eliminado del navegador.', 'info');
+    }
+
+    async function cargarDisciplinas() {
+        const select = document.getElementById('cancha-disciplina');
+        try {
+            const res = await fetch(API_DISCIPLINAS, { headers: getHeaders() });
+            if (!res.ok) return;
+            const disciplinas = await res.json();
+            select.innerHTML = '';
+            disciplinas.forEach(d => {
+                const opt = document.createElement('option');
+                opt.value = d.id;
+                opt.textContent = d.nombre;
+                select.appendChild(opt);
+            });
+        } catch (e) { console.error(e); }
+    }
+
+    async function cargarCanchas() {
+        const tbody = document.getElementById('tabla-canchas');
+        const selectReserva = document.getElementById('reserva-cancha');
+        try {
+            const res = await fetch(API_CANCHAS, { headers: getHeaders() });
+            if (res.status === 401 || res.status === 403) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger">Acceso denegado (${res.status}): Inicia sesión JWT arriba para ver las canchas.</td></tr>`;
+                return;
+            }
+            const canchas = await res.json();
+            selectReserva.innerHTML = '';
+            canchas.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.textContent = `${c.codigo} - ${c.nombre} ($${Number(c.valor_hora).toLocaleString('es-CL')}/h)`;
+                selectReserva.appendChild(opt);
+            });
+
+            if (!canchas.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No hay canchas registradas.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = canchas.map(c => `
+                <tr>
+                    <td><code>${c.codigo}</code></td>
+                    <td><strong>${c.nombre}</strong></td>
+                    <td><span class="badge bg-info text-dark">${c.disciplina_nombre || c.disciplina}</span></td>
+                    <td>${c.superficie_display || c.superficie}</td>
+                    <td>$${Number(c.valor_hora).toLocaleString('es-CL')}</td>
+                    <td>${c.techada ? 'Sí' : 'No'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1" onclick='editarCancha(${JSON.stringify(c)})'>Editar</button>
+                        <button class="btn btn-sm btn-danger" onclick="eliminarCancha(${c.id})">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (e) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">Error al conectar con /api/canchas/.</td></tr>';
+        }
+    }
+
+    function editarCancha(c) {
+        document.getElementById('cancha-id').value = c.id;
+        document.getElementById('cancha-codigo').value = c.codigo;
+        document.getElementById('cancha-nombre').value = c.nombre;
+        document.getElementById('cancha-disciplina').value = c.disciplina;
+        document.getElementById('cancha-superficie').value = c.superficie;
+        document.getElementById('cancha-valor').value = c.valor_hora;
+        document.getElementById('cancha-techada').checked = c.techada;
+        document.getElementById('form-cancha-titulo').textContent = `Editando Cancha ${c.codigo} (PUT)`;
+        document.getElementById('btn-guardar-cancha').textContent = 'Actualizar Cancha';
+        document.getElementById('btn-cancelar-cancha').classList.remove('d-none');
+    }
+
+    function resetearFormCancha() {
+        document.getElementById('cancha-form').reset();
+        document.getElementById('cancha-id').value = '';
+        document.getElementById('form-cancha-titulo').textContent = 'Nueva Cancha (POST)';
+        document.getElementById('btn-guardar-cancha').textContent = 'Guardar Cancha';
+        document.getElementById('btn-cancelar-cancha').classList.add('d-none');
+    }
+
+    document.getElementById('cancha-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('cancha-id').value;
+        const payload = {
+            codigo: document.getElementById('cancha-codigo').value,
+            nombre: document.getElementById('cancha-nombre').value,
+            disciplina: parseInt(document.getElementById('cancha-disciplina').value),
+            superficie: document.getElementById('cancha-superficie').value,
+            valor_hora: parseInt(document.getElementById('cancha-valor').value),
+            techada: document.getElementById('cancha-techada').checked,
+            disponible: true
+        };
+        const url = id ? `${API_CANCHAS}${id}/` : API_CANCHAS;
+        const method = id ? 'PUT' : 'POST';
+
+        try {
+            const res = await fetch(url, {
+                method: method,
+                headers: getHeaders(),
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                mostrarAlerta(id ? 'Cancha actualizada (PUT).' : 'Cancha creada (POST).', 'success');
+                resetearFormCancha();
+                cargarCanchas();
+            } else {
+                mostrarAlerta('Error (' + res.status + '): ' + JSON.stringify(data), 'danger');
+            }
+        } catch (err) {
+            mostrarAlerta('Error de red al guardar cancha.', 'danger');
+        }
+    });
+
+    async function eliminarCancha(id) {
+        if (!confirm('¿Eliminar esta cancha deportiva?')) return;
+        try {
+            const res = await fetch(`${API_CANCHAS}${id}/`, {
+                method: 'DELETE',
+                headers: getHeaders()
+            });
+            if (res.status === 204 || res.ok) {
+                mostrarAlerta('Cancha eliminada (DELETE).', 'warning');
+                cargarCanchas();
+            } else {
+                const data = await res.json();
+                mostrarAlerta('No autorizado o error (' + res.status + '): ' + JSON.stringify(data), 'danger');
+            }
+        } catch (err) {
+            mostrarAlerta('Error al eliminar cancha.', 'danger');
+        }
+    }
+
+    async function cargarReservas() {
+        const tbody = document.getElementById('tabla-reservas');
+        try {
+            const res = await fetch(API_RESERVAS, { headers: getHeaders() });
+            if (res.status === 401 || res.status === 403) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center text-danger">Acceso denegado (${res.status}): Inicia sesión JWT arriba para ver las reservas.</td></tr>`;
+                return;
+            }
+            const reservas = await res.json();
+            if (!reservas.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">No hay reservas registradas.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = reservas.map(r => `
+                <tr>
+                    <td>#${r.id}</td>
+                    <td>${r.cancha_nombre} <small class="text-muted">(${r.disciplina_nombre})</small></td>
+                    <td>${r.cliente_nombre}<br><small class="text-muted">${r.cliente_telefono}</small></td>
+                    <td>${r.fecha} <br><small>${r.hora_inicio} (${r.horas}h)</small></td>
+                    <td>$${Number(r.total_pagar).toLocaleString('es-CL')}</td>
+                    <td><span class="badge bg-secondary">${r.estado}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1" onclick='editarReserva(${JSON.stringify(r)})'>Editar</button>
+                        <button class="btn btn-sm btn-danger" onclick="eliminarReserva(${r.id})">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (e) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger">Error al conectar con /api/reservas/.</td></tr>';
+        }
+    }
+
+    function editarReserva(r) {
+        document.getElementById('reserva-id').value = r.id;
+        document.getElementById('reserva-cancha').value = r.cancha;
+        document.getElementById('reserva-cliente').value = r.cliente_nombre;
+        document.getElementById('reserva-telefono').value = r.cliente_telefono;
+        document.getElementById('reserva-fecha').value = r.fecha;
+        document.getElementById('reserva-hora').value = r.hora_inicio;
+        document.getElementById('reserva-horas').value = r.horas;
+        document.getElementById('reserva-estado').value = r.estado;
+        document.getElementById('form-reserva-titulo').textContent = `Editando Reserva #${r.id} (PUT)`;
+        document.getElementById('btn-guardar-reserva').textContent = 'Actualizar Reserva';
+        document.getElementById('btn-cancelar-reserva').classList.remove('d-none');
+    }
+
+    function resetearFormReserva() {
+        document.getElementById('reserva-form').reset();
+        document.getElementById('reserva-id').value = '';
+        document.getElementById('form-reserva-titulo').textContent = 'Nueva Reserva (POST)';
+        document.getElementById('btn-guardar-reserva').textContent = 'Registrar Reserva';
+        document.getElementById('btn-cancelar-reserva').classList.add('d-none');
+    }
+
+    document.getElementById('reserva-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('reserva-id').value;
+        const payload = {
+            cancha: parseInt(document.getElementById('reserva-cancha').value),
+            cliente_nombre: document.getElementById('reserva-cliente').value,
+            cliente_telefono: document.getElementById('reserva-telefono').value,
+            fecha: document.getElementById('reserva-fecha').value,
+            hora_inicio: document.getElementById('reserva-hora').value,
+            horas: parseInt(document.getElementById('reserva-horas').value),
+            estado: document.getElementById('reserva-estado').value
+        };
+        const url = id ? `${API_RESERVAS}${id}/` : API_RESERVAS;
+        const method = id ? 'PUT' : 'POST';
+
+        try {
+            const res = await fetch(url, {
+                method: method,
+                headers: getHeaders(),
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                mostrarAlerta(id ? 'Reserva actualizada (PUT).' : 'Reserva registrada (POST).', 'success');
+                resetearFormReserva();
+                cargarReservas();
+            } else {
+                mostrarAlerta('Error (' + res.status + '): ' + JSON.stringify(data), 'danger');
+            }
+        } catch (err) {
+            mostrarAlerta('Error de red al guardar reserva.', 'danger');
+        }
+    });
+
+    async function eliminarReserva(id) {
+        if (!confirm('¿Eliminar esta reserva?')) return;
+        try {
+            const res = await fetch(`${API_RESERVAS}${id}/`, {
+                method: 'DELETE',
+                headers: getHeaders()
+            });
+            if (res.status === 204 || res.ok) {
+                mostrarAlerta('Reserva eliminada (DELETE).', 'warning');
+                cargarReservas();
+            } else {
+                const data = await res.json();
+                mostrarAlerta('No autorizado o error (' + res.status + '): ' + JSON.stringify(data), 'danger');
+            }
+        } catch (err) {
+            mostrarAlerta('Error al eliminar reserva.', 'danger');
+        }
+    }
+
+    function cargarTodo() {
+        cargarDisciplinas();
+        cargarCanchas();
+        cargarReservas();
+    }
+
+    document.getElementById('reserva-fecha').valueAsDate = new Date();
+    actualizarBadgeJWT();
+    cargarTodo();
+</script>
+</body>
+</html>
